@@ -18,12 +18,17 @@
 - Added batch uploads with per-file status, replacement guidance, and independent processing retries.
 - Added review decisions for matching files and invoices, including duplicate dismissal without a new Data record.
 
+### Fixed
+
+- Restored the charcoal sign-in background and exposed the duplicate warning as a heading during review.
+
 ### Changed
 
 - Aligned the signed-in shell into a full-height sidebar with the Paperstride mark, a matching top bar for Sign out, and flush page content.
 - Sized workspace page titles for the content column and stacked headings, filters, and actions on narrow screens.
 - Matched selects to the shared text fields and stacked filter bars when the content column is narrow.
 - Creating or editing a document type replaces the settings lists, including workspace members, until the type is published or cancelled.
+- Made the README a public showcase: the product, the sign-in screenshot, and one command to try the local app. Development setup stays in the contributor guide.
 - Kept workspace navigation to Inbox, Records, Settings, and Data for Accounting, with the directory linked from the sidebar and upload on the Inbox.
 - Moved the Accounting inbox and Data onto `/w/[workspaceId]`, redirected legacy `/documents`, `/data`, and `/invoices` paths there, and rebuilt the signed-in UI on shadcn/ui without Once UI Core.
 - Locked the local workspace UI around one shell per workspace. Accounting includes Data; other workspaces use Inbox, Records, and Settings.

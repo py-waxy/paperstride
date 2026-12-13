@@ -22,6 +22,9 @@
   --static-space-40: 2.5rem;
   --neutral-alpha-weak: color-mix(in srgb, #101113 6%, transparent);
   --brand-solid-strong: #267454;
+  --brand-alpha-weak: color-mix(in srgb, var(--brand-solid-strong) 16%, transparent);
+  --brand-alpha-medium: color-mix(in srgb, var(--brand-solid-strong) 32%, transparent);
+  --brand-on-background-medium: var(--brand-solid-strong);
   --page-background: #FCFEFA;
   --surface-background: #FCFEFA;
   --background: #FCFEFA;
@@ -113,6 +116,9 @@ body {
   --foreground: #F2F6F1;
   --neutral-alpha-weak: color-mix(in srgb, #F2F6F1 8%, transparent);
   --brand-solid-strong: #3D9B6E;
+  --brand-alpha-weak: color-mix(in srgb, var(--brand-solid-strong) 18%, transparent);
+  --brand-alpha-medium: color-mix(in srgb, var(--brand-solid-strong) 36%, transparent);
+  --brand-on-background-medium: var(--brand-solid-strong);
   --card: #181A1D;
   --card-foreground: #F2F6F1;
   --popover: #181A1D;

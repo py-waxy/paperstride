@@ -4,7 +4,8 @@
   padding: var(--gutter);
   color: var(--ink);
   color-scheme: dark;
-  background: radial-gradient(ellipse at top right, var(--brand-alpha-weak), transparent 55%), var(--page-background);
+  background-color: var(--page-background);
+  background-image: radial-gradient(ellipse at top right, var(--brand-alpha-weak), transparent 55%);
 }
 
 .layout {

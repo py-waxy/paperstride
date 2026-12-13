@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -217,7 +217,7 @@ export function ReviewDesk({ document, suggestions, onSaved, onRetry, retrying, 
             <h2 className="m-0 text-lg font-semibold" id="review-fields-title">Review invoice fields</h2>
             {duplicates.length > 0 && (
               <Alert aria-live="polite">
-                <AlertTitle>Possible duplicate</AlertTitle>
+                <h3 className="m-0 text-sm font-medium">Possible duplicate</h3>
                 <AlertDescription>
                   <ul className={styles.matches}>{duplicates.map(match => {
                     const href = `${pagePath}/${match.approved ? "data/invoices" : "documents"}/${match.document_id}`;
