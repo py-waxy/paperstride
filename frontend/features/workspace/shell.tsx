@@ -122,18 +122,22 @@ export function WorkspaceShell({ children, navigation, workspace, organization }
           {children}
         </main>
       </div>
-      <Sheet open={drawerOpen} onOpenChange={open => {
-        if (open) return;
-        setDrawerPath(null);
-      }}>
+      <Sheet
+        open={drawerOpen}
+        onOpenChange={open => {
+          if (open) return;
+          setDrawerPath(null);
+        }}
+        onOpenChangeComplete={open => {
+          if (open || !focusContent.current) return;
+          focusContent.current = false;
+          main.current?.focus();
+        }}
+      >
         <SheetContent
           side="left"
           className="workspace-dialog w-[min(20rem,90vw)]"
-          finalFocus={() => {
-            if (!focusContent.current) return menu.current;
-            focusContent.current = false;
-            return main.current;
-          }}
+          finalFocus={() => focusContent.current ? false : menu.current}
         >
           <SheetHeader>
             <SheetTitle>Workspace menu</SheetTitle>
