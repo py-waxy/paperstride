@@ -1,0 +1,92 @@
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME:-ai-doc-framework}-backend:local
+  environment: &backend-environment
+    DATABASE_URL: postgresql://invoice:invoice@db:5432/invoice
+    INVOICE_DATA_DIR: /data/invoices
+    PAPERSTRIDE_LOCAL_MODEL_URL: ${PAPERSTRIDE_LOCAL_MODEL_URL:-}
+    PAPERSTRIDE_LOCAL_MODEL: ${PAPERSTRIDE_LOCAL_MODEL:-qwen2.5:7b}
+
+x-after-migrations: &after-migrations
+  db:
+    condition: service_healthy
+  migrate:
+    condition: service_completed_successfully
+
+services:
+  ollama:
+    profiles: [local-model]
+    image: ollama/ollama:0.13.2
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - ollama-models:/root/.ollama
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: invoice
+      POSTGRES_USER: invoice
+      POSTGRES_PASSWORD: invoice
+    ports:
+      - '127.0.0.1:${INVOICE_DB_PORT:-55432}:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U invoice -d invoice']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ['sh', '-ec', 'alembic upgrade head && python -m invoice_app backfill-hashes && python -m invoice_app init-queue']
+    volumes:
+      - ./.local/invoices:/data/invoices:ro
+
+  api:
+    <<: *backend
+    pull_policy: never
+    environment:
+      <<: *backend-environment
+      INVOICE_UI_ORIGINS: 'http://127.0.0.1:${INVOICE_WEB_PORT:-3000},http://localhost:${INVOICE_WEB_PORT:-3000}'
+    depends_on: *after-migrations
+    ports:
+      - '127.0.0.1:${INVOICE_API_PORT:-8000}:8000'
+    volumes:
+      - ./.local/invoices:/data/invoices
+    healthcheck:
+      test: ['CMD', 'python', '-c', 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=3).close()']
+      interval: 3s
+      timeout: 4s
+      retries: 10
+
+  worker:
+    <<: *backend
+    pull_policy: never
+    depends_on: *after-migrations
+    command: ['python', '-m', 'invoice_app', 'worker']
+    mem_limit: 1g
+    stop_grace_period: 2m10s
+    volumes:
+      - ./.local/invoices:/data/invoices
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${INVOICE_WEB_PORT:-3000}:3000'
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3000/api/health", {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))']
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
+  ollama-models:

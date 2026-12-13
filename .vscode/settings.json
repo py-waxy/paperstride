@@ -1,0 +1,8 @@
+{
+  "explorer.excludeGitIgnore": true,
+  "files.exclude": {
+    "backend/.python-version": true,
+    "backend/alembic.ini": true,
+    "backend/uv.lock": true
+  }
+}

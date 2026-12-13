@@ -1,0 +1,8 @@
+{
+  "vendor": "Example Supply Co.",
+  "invoice_number": "INV-0042",
+  "invoice_date": "2026-01-15",
+  "due_date": "2026-02-14",
+  "currency": "USD",
+  "invoice_total": "125.40"
+}

@@ -1,0 +1,29 @@
+services:
+  frontend:
+    build:
+      target: development
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/app
+          target: /app/app
+          initial_sync: true
+        - action: sync
+          path: ./frontend/once-ui.config.ts
+          target: /app/once-ui.config.ts
+          initial_sync: true
+
+  api:
+    develop: &watch-backend
+      watch:
+        - action: sync+restart
+          path: ./backend/src
+          target: /app/src
+          initial_sync: true
+          ignore:
+            - '**/__pycache__/'
+            - '**/*.py[cod]'
+            - '**/.DS_Store'
+
+  worker:
+    develop: *watch-backend

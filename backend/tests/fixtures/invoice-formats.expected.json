@@ -1,0 +1,70 @@
+{
+  "invoice-0042.pdf": {
+    "status": "needs_review",
+    "fields": {
+      "vendor": "Example Supply Co.",
+      "invoice_number": "INV-0042",
+      "invoice_date": "2026-01-15",
+      "due_date": "2026-02-14",
+      "currency": "USD",
+      "invoice_total": "125.40"
+    }
+  },
+  "invoice-scan.pdf": {
+    "status": "needs_review",
+    "fields": {
+      "vendor": "Example Supply Co.",
+      "invoice_number": "INV-0044",
+      "invoice_date": "2026-01-15",
+      "due_date": "2026-02-14",
+      "currency": "USD",
+      "invoice_total": "125.40"
+    }
+  },
+  "invoice-mixed.pdf": {
+    "status": "needs_review",
+    "fields": {
+      "vendor": "Example Supply Co.",
+      "invoice_number": "INV-0045",
+      "invoice_date": "2026-01-15",
+      "due_date": "2026-02-14",
+      "currency": "USD",
+      "invoice_total": "125.40"
+    }
+  },
+  "invoice-table.docx": {
+    "status": "needs_review",
+    "fields": {
+      "vendor": "Example Supply Co.",
+      "invoice_number": "INV-0046",
+      "invoice_date": "2026-01-15",
+      "due_date": null,
+      "currency": "USD",
+      "invoice_total": "125.40"
+    }
+  },
+  "duplicate-0042.docx": {
+    "status": "needs_review",
+    "fields": {
+      "vendor": "Example Supply Co.",
+      "invoice_number": "INV-0042",
+      "invoice_date": "2026-01-15",
+      "due_date": null,
+      "currency": "USD",
+      "invoice_total": "125.40"
+    },
+    "matches": "invoice-0042.pdf"
+  },
+  "unreadable-scan.pdf": {
+    "status": "failed",
+    "retryable": false
+  },
+  "image-only.docx": {
+    "status": "failed",
+    "retryable": false
+  },
+  "password-protected.pdf": {
+    "status": "failed",
+    "retryable": false
+  }
+}
