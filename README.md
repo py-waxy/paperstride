@@ -4,6 +4,8 @@ Paperstride turns PDFs and Word documents into verified records. An organization
 
 The Accounting workspace keeps invoice-specific rules, duplicate review, and the approved invoice and vendor directory. Other workspaces use their own versioned document types.
 
+![Paperstride sign-in, with a preview of extracted invoice fields beside the original document.](docs/sign-in.png)
+
 The development stack is a lightweight Next.js frontend, a FastAPI backend, PostgreSQL, and a durable Python worker. Start Docker Desktop, open this folder in VS Code, and run **Docker: Start Dev** from **Tasks: Run Task**. From a terminal, run the same command from this directory.
 
 ```sh
