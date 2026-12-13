@@ -245,7 +245,9 @@ test("approves a digital invoice with zero typing and dismisses a cross-format d
   await expect(page.getByText("Dismissed as duplicate", { exact: true })).toBeVisible();
   await page.goto("/data?invoice_number=INV-0042");
   await expect(page.getByRole("link", { name: "INV-0042", exact: true })).toHaveCount(1);
-  await page.getByRole("link", { name: "Inbox", exact: true }).click();
+  await menu.press("Enter");
+  await drawer.getByRole("link", { name: "Inbox", exact: true }).click();
+  await expect(drawer).toBeHidden();
   const recent = page.getByRole("region", { name: "Recently approved" });
   await expect(recent.getByRole("link", { name: "INV-0042" })).toHaveAttribute("href", invoicePath);
   await expect(recent).toContainText("125.40 USD");
