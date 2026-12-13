@@ -1,79 +1,84 @@
 "use client";
 
-import { Button, Column, Feedback, Heading, Icon, Row, SmartLink, StyleScope, Text } from "@once-ui-system/core";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { darkWorkspaceTheme } from "../../once-ui.config";
-import { Wordmark } from "../brand";
-import { api, errorMessage, jsonBody, type Identity } from "../workspace-api";
-import { DocumentStatus, WorkspaceInput } from "../workspace-components";
+import { FileText } from "lucide-react";
+import { Wordmark } from "@/components/brand";
+import { DocumentStatus, WorkspaceInput } from "@/components/workspace";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { api, errorMessage, jsonBody } from "@/lib/api/browser";
+import type { Identity } from "@/lib/api/types";
 import styles from "./login.module.css";
 
 function InvoicePreview() {
-  return <Column as="aside" className={styles.hero} aria-labelledby="sign-in-preview-title" border radius="xl">
-    <Column className={styles.heroContent} gap="24">
-      <Column gap="12">
-        <Heading as="h2" id="sign-in-preview-title" textVariant="display-strong-l" className={styles.heroTitle}>
-          Upload the document. Skip the typing.
-        </Heading>
-        <Text onBackground="neutral-medium">
-          Paperstride extracts fields from PDFs and Word documents. Review the prefilled values against the source in your workspace.
-        </Text>
-      </Column>
-      <Column as="figure" className={styles.preview} border radius="l" aria-labelledby="sign-in-example">
-        <Row as="figcaption" horizontal="between" vertical="center" wrap gap="8" padding="16" borderBottom id="sign-in-example">
-          <Row gap="8" vertical="center">
-            <Icon name="document" size="xs" onBackground="brand-medium" aria-hidden="true" />
-            <Text textVariant="label-strong-s">Field extraction example</Text>
-          </Row>
-          <DocumentStatus status="needs_review" />
-        </Row>
-        <div className={styles.previewBody}>
-          <Column as="section" aria-labelledby="sign-in-source" className={styles.source} padding="12" gap="12">
-            <Row horizontal="between" wrap gap="4">
-              <Text id="sign-in-source" textVariant="label-strong-s">Original PDF</Text>
-              <Text textVariant="body-default-s" onBackground="neutral-medium">Page 1</Text>
-            </Row>
-            <Column theme="light" className={styles.paper} padding="16" radius="s" gap="16">
-              <Column gap="4">
-                <Text textVariant="body-strong-s">Example Supply Co.</Text>
-                <Text textVariant="body-default-s" onBackground="neutral-medium">Invoice INV-0042</Text>
-              </Column>
+  return (
+    <aside className={styles.hero} aria-labelledby="sign-in-preview-title">
+      <div className={styles.heroContent}>
+        <div className="space-y-3">
+          <h2 id="sign-in-preview-title" className={styles.heroTitle}>
+            Upload the document. Skip the typing.
+          </h2>
+          <p className="m-0 text-muted-foreground">
+            Paperstride extracts fields from PDFs and Word documents. Review the prefilled values against the source in your workspace.
+          </p>
+        </div>
+        <figure className={styles.preview} aria-labelledby="sign-in-example">
+          <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4" id="sign-in-example">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold">
+              <FileText className="size-3.5 text-primary" aria-hidden="true" />
+              Field extraction example
+            </span>
+            <DocumentStatus status="needs_review" />
+          </figcaption>
+          <div className={styles.previewBody}>
+            <section aria-labelledby="sign-in-source" className={styles.source}>
+              <div className="flex flex-wrap justify-between gap-1">
+                <span id="sign-in-source" className="text-sm font-semibold">Original PDF</span>
+                <span className="text-sm text-muted-foreground">Page 1</span>
+              </div>
+              <div className={`${styles.paper} space-y-4 rounded-md bg-white p-4 text-neutral-900`}>
+                <div className="space-y-1">
+                  <div className="font-semibold">Example Supply Co.</div>
+                  <div className="text-sm text-neutral-600">Invoice INV-0042</div>
+                </div>
+                <dl className={styles.sampleFields}>
+                  <div><dt>Invoice date</dt><dd>Jan 15, 2026</dd></div>
+                  <div><dt>Due date</dt><dd>Feb 14, 2026</dd></div>
+                </dl>
+                <dl className={styles.lineItems}>
+                  <div><dt>Subtotal</dt><dd>100.00</dd></div>
+                  <div><dt>Tax</dt><dd>25.40</dd></div>
+                </dl>
+                <dl className={styles.total}>
+                  <dt>Grand total</dt><dd>125.40 USD</dd>
+                </dl>
+              </div>
+            </section>
+            <section aria-labelledby="sign-in-prefill" className={`${styles.extracted} space-y-3 bg-card p-4`}>
+              <h3 id="sign-in-prefill" className="m-0 text-base font-semibold">Prefilled fields</h3>
               <dl className={styles.sampleFields}>
+                <div><dt>Vendor</dt><dd>Example Supply Co.</dd></div>
+                <div><dt>Invoice number</dt><dd>INV-0042</dd></div>
                 <div><dt>Invoice date</dt><dd>Jan 15, 2026</dd></div>
                 <div><dt>Due date</dt><dd>Feb 14, 2026</dd></div>
               </dl>
-              <dl className={styles.lineItems}>
-                <div><dt>Subtotal</dt><dd>100.00</dd></div>
-                <div><dt>Tax</dt><dd>25.40</dd></div>
-              </dl>
-              <dl className={styles.total}>
-                <dt>Grand total</dt><dd>125.40 USD</dd>
-              </dl>
-            </Column>
-          </Column>
-          <Column as="section" aria-labelledby="sign-in-prefill" className={styles.extracted} background="surface" padding="16" gap="12">
-            <Heading as="h3" id="sign-in-prefill" textVariant="heading-strong-s">Prefilled fields</Heading>
-            <dl className={styles.sampleFields}>
-              <div><dt>Vendor</dt><dd>Example Supply Co.</dd></div>
-              <div><dt>Invoice number</dt><dd>INV-0042</dd></div>
-              <div><dt>Invoice date</dt><dd>Jan 15, 2026</dd></div>
-              <div><dt>Due date</dt><dd>Feb 14, 2026</dd></div>
-            </dl>
-            <Column gap="8" className={styles.evidence}>
-              <Row gap="8" vertical="center">
-                <Icon name="document" size="xs" onBackground="brand-medium" aria-hidden="true" />
-                <Text textVariant="body-default-s" onBackground="brand-medium">Source: page 1</Text>
-              </Row>
-              <dl className={styles.total}>
-                <dt>Grand total</dt><dd>125.40 USD</dd>
-              </dl>
-            </Column>
-          </Column>
-        </div>
-      </Column>
-    </Column>
-  </Column>;
+              <div className={`${styles.evidence} space-y-2`}>
+                <div className="inline-flex items-center gap-2 text-sm text-primary">
+                  <FileText className="size-3.5" aria-hidden="true" />
+                  Source: page 1
+                </div>
+                <dl className={styles.total}>
+                  <dt>Grand total</dt><dd>125.40 USD</dd>
+                </dl>
+              </div>
+            </section>
+          </div>
+        </figure>
+      </div>
+    </aside>
+  );
 }
 
 export default function Login() {
@@ -103,32 +108,36 @@ export default function Login() {
     }
   }
 
-  return <StyleScope config={darkWorkspaceTheme} className={`sign-in-page ${styles.shell}`}>
-    <main className={styles.layout}>
-      <Column className={styles.account} gap="24">
-        <Wordmark />
-        <Column className={styles.formContent} gap="24">
-          <Column gap="8">
-            <Heading as="h1" textVariant="display-strong-l" className={styles.formTitle}>Sign in</Heading>
-            <Text onBackground="neutral-medium">Use your organization account to open your workspace.</Text>
-          </Column>
-          <form onSubmit={signIn} aria-busy={pending}>
-            <Column gap="16">
+  return (
+    <div className={`sign-in-page ${styles.shell}`} data-theme="dark">
+      <main className={styles.layout}>
+        <div className={styles.account}>
+          <Wordmark />
+          <div className={styles.formContent}>
+            <div className="space-y-2">
+              <h1 className={styles.formTitle}>Sign in</h1>
+              <p className="m-0 text-muted-foreground">Use your organization account to open your workspace.</p>
+            </div>
+            <form onSubmit={signIn} aria-busy={pending} className="mt-6 space-y-4">
               <WorkspaceInput id="email" name="email" label="Email address" type="email" autoComplete="username"
                 maxLength={254} required disabled={pending} />
               <WorkspaceInput id="password" name="password" label="Password" type="password" autoComplete="current-password"
                 maxLength={128} required disabled={pending} />
-              {error != null && <Feedback role="alert" tone="danger" title={errorMessage(error)} />}
-              <Button type="submit" fillWidth size="l" loading={pending} suffixIcon="arrowRight">Sign in</Button>
-            </Column>
-          </form>
-          <Text textVariant="body-default-s" onBackground="neutral-medium">
-            Need access? Contact your workspace administrator.
-          </Text>
-        </Column>
-        <Row><SmartLink href="/status" className={styles.statusLink}>Service status</SmartLink></Row>
-      </Column>
-      <InvoicePreview />
-    </main>
-  </StyleScope>;
+              {error != null && <Alert variant="destructive"><AlertTitle>{errorMessage(error)}</AlertTitle></Alert>}
+              <Button type="submit" className="w-full" size="lg" disabled={pending}>
+                {pending ? "Signing in…" : "Sign in"}
+              </Button>
+            </form>
+            <p className="mt-6 text-sm text-muted-foreground">
+              Need access? Contact your workspace administrator.
+            </p>
+          </div>
+          <div>
+            <Link href="/status" className={styles.statusLink}>Service status</Link>
+          </div>
+        </div>
+        <InvoicePreview />
+      </main>
+    </div>
+  );
 }

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from invoice_app.auth import create_account, set_workspace_administrator
 from invoice_app.contracts import Role
 from invoice_app.database import Account, OrganizationOwner, Workspace, database_engine
-from invoice_app.duplicates import backfill_file_hashes
+from invoice_app.review.duplicates import backfill_file_hashes
 from invoice_app.settings import Settings
 from invoice_app.worker import initialize_queue, recover_stalled_jobs, run_worker
 

@@ -13,7 +13,7 @@ Record consequential or recurring issues after verifying their cause. Link each 
 ## 2026-12-06 · Verify shared theme components in the production build
 
 - Paperstride’s first branded build failed while prerendering sign-in. The pinned Once UI `Logo` calls the toast hook with any props. The app now supplies its required provider inside the existing layout adapter. [Root layout](../frontend/app/layout.tsx)
-- A single light background value on the root theme also applied inside the dark workspace. Define both light and dark surfaces in the shared theme. The Inbox browser check asserts the dark background while the root remains light. [Theme configuration](../frontend/once-ui.config.ts) · [Browser checks](../frontend/tests/invoice-workflow.spec.ts)
+- A single light background value on the root theme also applied inside the dark workspace. Define both light and dark surfaces in the shared theme. The Inbox browser check asserts the dark background while the root remains light. [Theme tokens](../frontend/app/globals.css) · [Browser checks](../frontend/tests/invoice-workflow.spec.ts)
 
 ## 2026-12-06 · Wait for sign-in before opening review links in tests
 
@@ -34,7 +34,7 @@ Record consequential or recurring issues after verifying their cause. Link each 
 ## 2026-12-06 · Keep date labels clear when a field is empty
 
 - An empty date filter drew its label over Chrome’s native date-format hint. Once UI leaves an unfocused label centered until the field has a value or a placeholder.
-- Use the shared workspace input to float date labels in Review and Data. The Chrome workflow checks that an empty date filter positions its label above the field’s midpoint. Synthetic desktop and mobile captures confirmed readability. [Workspace input](../frontend/app/workspace-components.tsx) · [Browser checks](../frontend/tests/invoice-workflow.spec.ts)
+- Use the shared workspace input to float date labels in Review and Data. The Chrome workflow checks that an empty date filter positions its label above the field’s midpoint. Synthetic desktop and mobile captures confirmed readability. [Workspace input](../frontend/components/workspace.tsx) · [Browser checks](../frontend/tests/invoice-workflow.spec.ts)
 
 ## 2026-11-25 · Next.js lint dependency compatibility
 
@@ -63,8 +63,8 @@ Record consequential or recurring issues after verifying their cause. Link each 
 
 ## 2026-11-29 · Embedded graphics can trigger an OCR memory kill
 
-- A PDF with selectable text reached the worker and received a generic retryable processing failure. The extractor sent its page to OCR because the page contained an embedded image. An isolated, network-disabled reproduction recorded an OCR exit status of `-9` and one kernel out-of-memory kill under the worker's 1 GiB limit. [Page-selection rule](../backend/src/invoice_app/extraction.py) · [OCR subprocess](../backend/src/invoice_app/ocr.py)
-- Bound the page raster before allocation and provide a replacement message if OCR is forcibly stopped. The synthetic dense-graphic regression passed under the 1 GiB worker limit with the original and native evidence intact. [Raster limits](../backend/src/invoice_app/ocr_rasterizer.py) · [Synthetic regression](../backend/tests/test_extraction_formats.py)
+- A PDF with selectable text reached the worker and received a generic retryable processing failure. The extractor sent its page to OCR because the page contained an embedded image. An isolated, network-disabled reproduction recorded an OCR exit status of `-9` and one kernel out-of-memory kill under the worker's 1 GiB limit. [Page-selection rule](../backend/src/invoice_app/extraction/invoice.py) · [OCR subprocess](../backend/src/invoice_app/extraction/ocr.py)
+- Bound the page raster before allocation and provide a replacement message if OCR is forcibly stopped. The synthetic dense-graphic regression passed under the 1 GiB worker limit with the original and native evidence intact. [Raster limits](../backend/src/invoice_app/extraction/rasterizer.py) · [Synthetic regression](../backend/tests/test_extraction_formats.py)
 
 ## 2026-11-29 · Readable invoice produced blank suggestions
 

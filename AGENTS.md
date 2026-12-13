@@ -17,12 +17,11 @@ This project uses a lightweight Next.js frontend and a Python backend for extrac
 
 ## Design the workspace
 
-- Use Once UI Core (`@once-ui-system/core`) for shared frontend layout, typography, controls, and feedback. Compose invoice-specific workflows from those primitives and existing document components. See the [component inventory](docs/saas-launch-notes.md#once-ui-and-app-component-inventory).
-- Reuse an existing workspace component or a Once UI Core primitive before adding a custom control. Check the installed package version when adapting a block. Add dashboard metrics and actions when they have a real data source and help users complete an existing task.
-- Before editing Once UI components, read the pinned package's task index at `frontend/node_modules/@once-ui-system/core/ai/tasks/index.json` and the matching `ai/bundles/<task>.md`. Use `ai/rules.compact.md` and `ai/catalog.json` when no bundle fits. Read the component slice for any component the bundle omits. Use the theme in [once-ui.config.ts](frontend/once-ui.config.ts) and keep `LayoutProvider` imported from `@once-ui-system/core/next`.
-- Run the pinned Once UI validator on changed UI files and check its findings against the actual workflow. See [Once UI development](CONTRIBUTING.md#once-ui-development).
-- Use inline document status text with a distinct open mark for each state. Reuse the shared `DocumentStatus` component and keep a visible label beside its mark. Keep status treatments free of enclosing fills, borders, and badges.
-- Underline the selected inbox filter. Keep counts as plain text beside their filters. See the [workspace UI guidance](docs/product.md#workspace-ui).
+- Follow the [workspace UI contract](docs/product.md#workspace-ui) and the [glossary](GLOSSARY.md). The local shell is one workspace at `/w/[workspaceId]`, with Inbox, Records, Settings, and Data for Accounting. Legacy `/documents` and `/data` routes redirect there.
+- The frontend uses shadcn/ui. Prefer controls under `frontend/components/ui`, shared workspace pieces under `frontend/components/`, and workflows under `frontend/features/`. Follow [frontend structure](docs/frontend-structure.md) and the [library ADR](docs/adr/0001-shadcn-ui.md). Style with Tailwind and tokens in [globals.css](frontend/app/globals.css).
+- Reuse an existing workspace component or shadcn primitive before adding a custom control. Add dashboard metrics and actions when they have a real data source and help users complete an existing task.
+- Use inline document status text with a distinct open mark for each state. Reuse the shared `DocumentStatus` component and keep a visible label beside its mark. A verified submission is labeled Verified. Keep status treatments free of enclosing fills, borders, and badges.
+- Underline the selected inbox filter. Keep counts as plain text beside their filters. The filters are Needs action, Processing, Resolved, and All.
 
 ## Maintain the changelog
 
@@ -39,3 +38,17 @@ This project uses a lightweight Next.js frontend and a Python backend for extrac
 
 - Verify the change through its normal entry point. Run the relevant checks available in the project. Add a focused regression test when existing coverage would miss the failure. For documentation changes, check links and consistency with the foundation docs.
 - Review the final changes for scope, readability, and any required changelog or lesson entry. Report the checks that ran and any important behavior that remains unverified.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as GitHub issues in py-waxy/paperstride. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five default roles: needs-triage, needs-info, ready-for-agent, ready-for-human, and wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` and ADRs in `docs/adr/`. See `docs/agents/domain.md`.

@@ -20,6 +20,13 @@
 
 ### Changed
 
+- Aligned the signed-in shell into a full-height sidebar with the Paperstride mark, a matching top bar for Sign out, and flush page content.
+- Sized workspace page titles for the content column and stacked headings, filters, and actions on narrow screens.
+- Matched selects to the shared text fields and stacked filter bars when the content column is narrow.
+- Creating or editing a document type replaces the settings lists, including workspace members, until the type is published or cancelled.
+- Kept workspace navigation to Inbox, Records, Settings, and Data for Accounting, with the directory linked from the sidebar and upload on the Inbox.
+- Moved the Accounting inbox and Data onto `/w/[workspaceId]`, redirected legacy `/documents`, `/data`, and `/invoices` paths there, and rebuilt the signed-in UI on shadcn/ui without Once UI Core.
+- Locked the local workspace UI around one shell per workspace. Accounting includes Data; other workspaces use Inbox, Records, and Settings.
 - Redesigned the Workspaces directory with searchable organization groups and focused Create and Join dialogs. Kept workspace navigation on the left on desktop and tablet and in a left drawer on phones.
 - Sign-in opens the workspace picker. The existing Accounting data, documents, and invoice workflow are preserved.
 

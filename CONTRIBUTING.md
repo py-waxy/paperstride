@@ -12,7 +12,7 @@ docker compose -f compose.yaml -f compose.dev.yaml up --build --watch
 
 Compose builds the frontend and backend from their lockfiles, waits for PostgreSQL, and applies the database migrations and queue initialization before starting the API and worker. The frontend waits for the API and exposes its health endpoint on the same origin. Open [the local workspace](http://127.0.0.1:3000), or use the frontend port shown by `docker compose port frontend 3000`.
 
-Save changes under `frontend/app/` or in `frontend/once-ui.config.ts` to update the browser through Next.js Fast Refresh. Changes under `backend/src/` restart the API and worker. Your session is stored in PostgreSQL and survives an API restart. For dependency, Docker configuration, migration, or other changes outside the watched paths, stop the task with Ctrl+C and run it again.
+Save changes under `frontend/app/`, `frontend/features/`, or `frontend/components/` to update the browser through Next.js Fast Refresh. Changes under `backend/src/` restart the API and worker. Your session is stored in PostgreSQL and survives an API restart. For dependency, Docker configuration, migration, or other changes outside the watched paths, stop the task with Ctrl+C and run it again.
 
 Use the [service status page](http://127.0.0.1:3000/status) to verify connectivity.
 
@@ -100,20 +100,17 @@ npm run test:e2e
 
 Set `INVOICE_TEST_URL` if the frontend port differs from 3000. Set `INVOICE_TEST_CHANNEL=chrome` to use installed Google Chrome. Stop the production-build stack with `docker compose down`.
 
-## Once UI development
+## Frontend UI development
 
-Edit the shared theme in [frontend/once-ui.config.ts](frontend/once-ui.config.ts). The [root layout](frontend/app/layout.tsx) applies that theme at initialization and provides the Next.js adapter and Once UI styles. Follow the [workspace UI guidance](docs/product.md#workspace-ui) when adapting a block.
-
-Run these commands from the repository root to install the locked frontend dependencies and check the root layout and Inbox. Pass other frontend-relative paths to check the UI files you change.
+The app uses shadcn/ui primitives under [frontend/components/ui](frontend/components/ui), shared workspace components under [frontend/components](frontend/components), and workflows under [frontend/features](frontend/features). Route files in `frontend/app/` stay thin. Theme tokens and workspace chrome live in [frontend/app/globals.css](frontend/app/globals.css). Follow the [workspace UI guidance](docs/product.md#workspace-ui) and [frontend structure](docs/frontend-structure.md).
 
 ```sh
 npm --prefix frontend ci
-npm --prefix frontend run once-ui:validate -- app/layout.tsx 'app/(workspace)/documents/page.tsx'
+npm --prefix frontend run typecheck
+npm --prefix frontend run lint
 ```
 
-The validator is heuristic. Check shared loading feedback in the browser. Use the native picker to upload original bytes and the direct file links to open a PDF or download a DOCX from its authorized endpoint.
-
-Agents can read the pinned harness directly as described in [AGENTS.md](AGENTS.md#design-the-workspace). [Once UI AI coding guide](https://docs.once-ui.com/ai-coding)
+Check shared loading feedback in the browser. Use the native picker to upload original bytes and the direct file links to open a PDF or download a DOCX from its authorized endpoint.
 
 ## Troubleshooting
 

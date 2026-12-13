@@ -3,14 +3,12 @@ import logging
 from contextlib import suppress
 from uuid import UUID
 
-from procrastinate import App, PsycopgConnector
 from procrastinate.exceptions import ConnectorException
 from psycopg import AsyncConnection, Error
-from sqlalchemy import Connection, Engine, text
+from sqlalchemy import Engine, text
 from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
-from invoice_app.custom_extraction import extract_custom
 from invoice_app.database import (
     Document,
     DocumentType,
@@ -18,58 +16,15 @@ from invoice_app.database import (
     Submission,
     database_engine,
 )
-from invoice_app.document_types import FieldDefinition
-from invoice_app.extraction import EXTRACTOR_VERSION, extract_invoice
-from invoice_app.ocr import RejectedDocument
+from invoice_app.extraction.custom import extract_custom
+from invoice_app.extraction.invoice import EXTRACTOR_VERSION, extract_invoice
+from invoice_app.extraction.ocr import RejectedDocument
+from invoice_app.jobs.queue import INVOICE_QUEUE, create_queue
+from invoice_app.review.document_types import FieldDefinition
 from invoice_app.settings import Settings
 from invoice_app.storage import stored_original_path
 
-INVOICE_QUEUE = "invoices"
-INVOICE_TASK = "invoice_app.extract_invoice"
 logger = logging.getLogger(__name__)
-
-
-def create_queue(settings: Settings) -> App:
-    queue = App(
-        connector=PsycopgConnector(
-            conninfo=settings.database_url,
-            kwargs={"options": "-c search_path=invoice_queue"},
-            min_size=1,
-            max_size=4,
-            timeout=5,
-        )
-    )
-
-    @queue.task(name=INVOICE_TASK, queue=INVOICE_QUEUE)
-    def process_invoice(
-        document_id: str, attempt: int, workspace_id: str | None = None
-    ) -> None:
-        extract_submission(
-            settings,
-            UUID(document_id),
-            attempt,
-            workspace_id=UUID(workspace_id) if workspace_id else None,
-        )
-
-    return queue
-
-
-def enqueue_invoice(
-    queue: App, connection: Connection, document: Document, attempt: int
-) -> None:
-    # Deferral and the submission update commit together in PostgreSQL.
-    connection.execute(text("SET LOCAL search_path TO invoice_queue, public"))
-    key = f"invoice:{document.id}"
-    queue.configure_task(
-        INVOICE_TASK,
-        lock=key,
-        queueing_lock=key,
-        connection=connection.connection.driver_connection,
-    ).defer(
-        document_id=str(document.id),
-        attempt=attempt,
-        workspace_id=str(document.workspace_id),
-    )
 
 
 def extract_submission(
@@ -205,7 +160,10 @@ async def initialize_queue(settings: Settings) -> None:
 
 
 async def run_worker(settings: Settings) -> None:
+    from invoice_app.jobs.tasks import register
+
     queue = create_queue(settings)
+    register(queue, settings)
     async with queue.open_async():
         recovery = asyncio.create_task(keep_recovering(settings))
         try:

@@ -685,7 +685,7 @@ def test_concurrent_cross_format_approvals_require_a_duplicate_decision(
 def test_interrupted_ocr_resumes_the_same_submission_after_restart(settings, accounts):
     pause_during_ocr = """
 import time
-from invoice_app import ocr
+from invoice_app.extraction import ocr
 from invoice_app.__main__ import main
 
 def pause(*args, **kwargs):

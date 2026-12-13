@@ -1,11 +1,10 @@
-import { Heading } from "@once-ui-system/core";
-import { PublicPage } from "../brand";
-import { ServiceStatus } from "../service-status";
+import { PublicPage } from "@/components/brand";
+import { ServiceStatus } from "@/components/service-status";
 
 export default function StatusPage() {
   return (
     <PublicPage>
-      <Heading as="h1" textVariant="display-strong-xs">Service status</Heading>
+      <h1 className="m-0 text-2xl font-semibold tracking-tight">Service status</h1>
       <ServiceStatus />
     </PublicPage>
   );

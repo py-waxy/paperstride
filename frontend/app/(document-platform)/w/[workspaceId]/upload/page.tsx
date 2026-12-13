@@ -1,11 +1,11 @@
 "use client";
 
-import { Column, SmartLink } from "@once-ui-system/core";
+import Link from "next/link";
 import { useState } from "react";
-import { InvoiceUpload } from "../../../../(workspace)/documents/invoice-upload";
-import { type DocumentType, type Workspace } from "../../../../workspace-api";
-import { useWorkspaceResource, useWorkspaceScope } from "../../../../workspace-scope";
-import { Empty, ErrorNotice, Loading, WorkspacePageHeader } from "../../../../workspace-components";
+import { InvoiceUpload } from "@/features/documents/upload";
+import { type DocumentType, type Workspace } from "@/lib/api/types";
+import { useWorkspaceResource, useWorkspaceScope } from "@/features/workspace/scope";
+import { Empty, ErrorNotice, Loading, WorkspacePageHeader, WorkspaceSelect } from "@/components/workspace";
 
 export default function WorkspaceUpload() {
   const { pagePath } = useWorkspaceScope();
@@ -18,18 +18,30 @@ export default function WorkspaceUpload() {
   if (!workspace.data.permissions.can_submit) return <Empty>You do not have upload access in this workspace.</Empty>;
   const available = types.data.filter(type => !type.archived);
   const selected = available.find(type => type.version_id === version)?.version_id ?? available[0]?.version_id;
-  return <Column gap="20">
-    <WorkspacePageHeader title="Upload documents" description="Choose a document type for this batch. Paperstride will prefill its fields for review." />
-    {selected ? <>
-      <label className="platform-select">Document type
-        <select value={selected} onChange={event => setVersion(event.target.value)}>
-          {available.map(type => <option key={type.version_id} value={type.version_id}>{type.name} · v{type.version}</option>)}
-        </select>
-      </label>
-      <InvoiceUpload key={selected} typeVersion={selected} />
-    </> : <Empty>
-      Ask a workspace manager to publish a document type.
-      {workspace.data.permissions.can_manage && <SmartLink href={pagePath + "/settings"}>Manage document types</SmartLink>}
-    </Empty>}
-  </Column>;
+  return (
+    <div className="flex flex-col gap-5">
+      <WorkspacePageHeader title="Upload documents" description="Choose a document type for this batch. Paperstride will prefill its fields for review." />
+      {selected ? (
+        <>
+          <WorkspaceSelect
+            id="document-type"
+            className="max-w-md"
+            label="Document type"
+            value={selected}
+            onChange={event => setVersion(event.target.value)}
+          >
+            {available.map(type => (
+              <option key={type.version_id} value={type.version_id}>{type.name} · v{type.version}</option>
+            ))}
+          </WorkspaceSelect>
+          <InvoiceUpload key={selected} typeVersion={selected} />
+        </>
+      ) : (
+        <Empty>
+          Ask a workspace manager to publish a document type.
+          {workspace.data.permissions.can_manage && <Link href={pagePath + "/settings"}>Manage document types</Link>}
+        </Empty>
+      )}
+    </div>
+  );
 }

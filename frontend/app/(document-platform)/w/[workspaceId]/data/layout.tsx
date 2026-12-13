@@ -1,1 +1,3 @@
-export { default } from "../../../../(workspace)/data/layout";
+"use client";
+
+export { DataLayout as default } from "@/features/invoices/data-layout";

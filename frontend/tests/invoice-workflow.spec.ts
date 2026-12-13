@@ -14,11 +14,25 @@ async function signIn(page: Page, role: "reviewer" | "submitter" | "records" = "
   await page.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
   await expect(page).toHaveURL(/\/workspaces$/);
   await page.goto(role === "records" ? "/data" : "/documents");
+  await expect(page).toHaveURL(/\/w\/[^/]+/);
 }
 
 async function openUploadPage(page: Page) {
   await page.getByRole("link", { name: "Upload invoice" }).click();
-  await expect(page.getByRole("heading", { name: "Upload invoice", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upload documents", exact: true })).toBeVisible();
+}
+
+function workspacePaths(documentPath: string) {
+  const match = documentPath.match(/^\/w\/([^/]+)\/documents\/([^/]+)$/);
+  if (!match) throw new Error(`Expected a workspace document path, got ${documentPath}`);
+  const [, workspaceId, documentId] = match;
+  return {
+    workspaceId,
+    documentId,
+    sourcePath: `/api/workspaces/${workspaceId}/documents/${documentId}/source`,
+    documentApiPath: `/api/workspaces/${workspaceId}/documents/${documentId}`,
+    invoicePath: `/w/${workspaceId}/data/invoices/${documentId}`,
+  };
 }
 
 test("shares the Paperstride identity across sign-in and service status", async ({ page }) => {
@@ -67,12 +81,23 @@ test("shares the Paperstride identity across sign-in and service status", async 
 });
 
 test("keeps the workspace dark across loading, error, and empty inbox states", async ({ page }) => {
-  await page.route("**/api/session", route => route.fulfill({ json: { role: "reviewer", workspace_name: "Development" } }));
-  await page.route("**/api/invoices", route => route.fulfill({ json: [] }));
+  const workspaceId = "11111111-1111-1111-1111-111111111111";
+  const workspace = {
+    id: workspaceId,
+    name: "Accounting",
+    organization_id: "22222222-2222-2222-2222-222222222222",
+    organization_name: "Development",
+    permissions: { can_submit: true, can_review: true, can_read_records: true, can_manage: false },
+    can_manage_members: false,
+    account_id: "33333333-3333-3333-3333-333333333333",
+  };
+  await page.route(`**/api/workspaces/${workspaceId}`, route => route.fulfill({ json: workspace }));
+  await page.route(`**/api/workspaces/${workspaceId}/types`, route => route.fulfill({ json: [{ id: "type", version_id: "v1", version: 1, name: "Invoice", kind: "invoice", archived: false, fields: [] }] }));
+  await page.route(`**/api/workspaces/${workspaceId}/invoices**`, route => route.fulfill({ json: [] }));
   let finishLoading!: () => void;
   const releaseResponse = new Promise<void>(resolve => { finishLoading = resolve; });
   let requests = 0;
-  await page.route("**/api/documents", async route => {
+  await page.route(`**/api/workspaces/${workspaceId}/documents**`, async route => {
     requests += 1;
     if (requests === 1) {
       await releaseResponse;
@@ -82,7 +107,7 @@ test("keeps the workspace dark across loading, error, and empty inbox states", a
     }
   });
 
-  await page.goto("/documents");
+  await page.goto(`/w/${workspaceId}`);
   const scope = page.locator(".signed-in-workspace");
   const queue = page.getByRole("region", { name: "Recent documents" });
   try {
@@ -115,8 +140,10 @@ test("approves a digital invoice with zero typing and dismisses a cross-format d
   const workspaceNavigation = page.getByRole("navigation", { name: "Workspace" });
   await expect(inboxHeading).toBeVisible();
   const header = page.getByRole("banner");
-  await expect(header.getByRole("link", { name: "Paperstride", exact: true })).toBeVisible();
-  await expect(page.getByRole("complementary").getByText("Development", { exact: true })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Sign out" })).toBeVisible();
+  const sidebar = page.getByRole("complementary", { name: "Workspace" });
+  await expect(sidebar.getByRole("link", { name: "Paperstride", exact: true })).toBeVisible();
+  await expect(sidebar.getByText("Development", { exact: true })).toBeVisible();
   await expect(workspaceNavigation.getByRole("link", { name: "Inbox", exact: true })).toHaveAttribute("aria-current", "page");
   await expect.poll(async () => {
     const [navigation, heading] = await Promise.all([workspaceNavigation.boundingBox(), inboxHeading.boundingBox()]);
@@ -127,24 +154,23 @@ test("approves a digital invoice with zero typing and dismisses a cross-format d
   await picker.focus();
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), picker.press("Space")]);
   await chooser.setFiles(pdf);
-  await page.getByRole("button", { name: "Upload invoice" }).press("Enter");
+  await page.getByRole("button", { name: "Upload document" }).press("Enter");
 
   const total = page.getByLabel("Grand total", { exact: true });
   await expect(total).toHaveValue("125.40");
   await expect(page.getByLabel("Invoice number", { exact: true })).toHaveValue("INV-0042");
   const documentPath = new URL(page.url()).pathname;
-  const sourcePath = `/api${documentPath}/source`;
-  const invoicePath = documentPath.replace("/documents/", "/data/invoices/");
+  const { sourcePath, documentApiPath, invoicePath } = workspacePaths(documentPath);
 
   const guest = await browser.newContext({ baseURL });
   try {
-    expect((await guest.request.get(`/api${documentPath}`)).status()).toBe(401);
+    expect((await guest.request.get(documentApiPath)).status()).toBe(401);
     expect((await guest.request.get(sourcePath)).status()).toBe(401);
     const guestPage = await guest.newPage();
     await guestPage.goto("/login");
     await signIn(guestPage, "records");
     await expect(guestPage.getByRole("heading", { name: "Approved invoices" })).toBeVisible();
-    expect((await guest.request.get(`/api${documentPath}`)).status()).toBe(404);
+    expect((await guest.request.get(documentApiPath)).status()).toBe(404);
     expect((await guest.request.get(sourcePath)).status()).toBe(404);
   } finally {
     await guest.close();
@@ -165,7 +191,7 @@ test("approves a digital invoice with zero typing and dismisses a cross-format d
   await menu.press("Enter");
   const drawer = page.getByRole("dialog", { name: "Workspace menu" });
   await expect(drawer).toBeVisible();
-  for (const label of ["Inbox", "Review", "Data"]) {
+  for (const label of ["Inbox", "Records", "Data"]) {
     const navLabel = drawer.getByText(label, { exact: true });
     await expect.poll(() => navLabel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   }
@@ -203,14 +229,15 @@ test("approves a digital invoice with zero typing and dismisses a cross-format d
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/invoice_number=INV-0042/);
   await page.goto("/invoices?invoice_number=INV-0042");
-  await expect(page).toHaveURL(/\/data\?invoice_number=INV-0042$/);
+  await expect(page).toHaveURL(/\/w\/[^/]+\/data\?invoice_number=INV-0042$/);
   const result = page.locator(`a[href="${invoicePath}"]`);
   await expect(result).toHaveText("INV-0042");
   await expect(result.locator("../..")).toContainText("125.40 USD");
 
   await page.goto("/documents/new");
+  await expect(page).toHaveURL(/\/w\/[^/]+\/upload$/);
   await page.getByLabel("Choose invoice files").setInputFiles(fixture("duplicate-0042.docx"));
-  await page.getByRole("button", { name: "Upload invoice" }).click();
+  await page.getByRole("button", { name: "Upload document" }).click();
   await expect(page.getByRole("heading", { name: "Possible duplicate" })).toBeVisible();
   await expect(page.getByText("Same vendor and invoice number")).toBeVisible();
   await expect(page.getByRole("link", { name: "invoice-0042.pdf" })).toHaveAttribute("href", invoicePath);
@@ -244,12 +271,13 @@ test("approves a digital invoice with zero typing and dismisses a cross-format d
   await expect(allFiles).toHaveAttribute("aria-current", "page");
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await menu.press("Enter");
-  await drawer.getByRole("link", { name: "Review", exact: true }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
+  await drawer.getByRole("link", { name: "Inbox", exact: true }).press("Enter");
   await expect(drawer).toBeHidden();
+  await page.getByRole("link", { name: /^Ready for review/ }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
   await expect(page.getByRole("main")).toBeFocused();
   await menu.press("Enter");
-  await expect(drawer.getByRole("link", { name: "Review", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(drawer.getByRole("link", { name: "Inbox", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("shows missing fields and offers replacement for an unreadable PDF", async ({ page }) => {
@@ -261,7 +289,7 @@ test("shows missing fields and offers replacement for an unreadable PDF", async 
     .replace("Invoice: INV-0042", "Ref. no: INV-0047"), "latin1");
   expect(changed.length).toBe(contents.length);
   await page.getByLabel("Choose invoice files").setInputFiles({ name: "missing-fields.pdf", mimeType: "application/pdf", buffer: changed });
-  await page.getByRole("button", { name: "Upload invoice" }).click();
+  await page.getByRole("button", { name: "Upload document" }).click();
   const invoiceNumber = page.getByLabel("Invoice number", { exact: true });
   await expect(page.getByRole("region", { name: "Needs attention" }).getByLabel("Invoice number")).toBeVisible();
   await expect(invoiceNumber).toHaveValue("");
@@ -277,11 +305,11 @@ test("shows missing fields and offers replacement for an unreadable PDF", async 
   await page.getByRole("link", { name: "Inbox", exact: true }).click();
   await openUploadPage(page);
   await page.getByLabel("Choose invoice files").setInputFiles({ name: "damaged.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nunreadable") });
-  await page.getByRole("button", { name: "Upload invoice" }).click();
+  await page.getByRole("button", { name: "Upload document" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Upload an unlocked, readable PDF");
   await expect(page.getByRole("button", { name: "Retry processing" })).toHaveCount(0);
   await page.getByRole("link", { name: "Upload a replacement" }).click();
-  await expect(page.getByRole("heading", { name: "Upload invoice" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upload documents" })).toBeVisible();
 });
 
 test("shows independent batch outcomes and source evidence for a mixed PDF and DOCX", async ({ page }) => {
@@ -289,7 +317,8 @@ test("shows independent batch outcomes and source evidence for a mixed PDF and D
   await signIn(page, "submitter");
   const inbox = page.getByRole("navigation", { name: "Workspace" });
   await expect(inbox.getByRole("link", { name: "Inbox", exact: true })).toBeVisible();
-  await expect(inbox.getByRole("link", { name: "Review", exact: true })).toHaveCount(0);
+  await expect(inbox.getByRole("link", { name: "Upload", exact: true })).toHaveCount(0);
+  await expect(inbox.getByRole("link", { name: "Records", exact: true })).toHaveCount(0);
   await expect(inbox.getByRole("link", { name: "Data", exact: true })).toHaveCount(0);
   const names = ["invoice-mixed.pdf", "unreadable-scan.pdf", "invoice-table.docx"];
   const uploadArea = page.getByRole("complementary", { name: "Upload and recent activity" });
@@ -375,7 +404,7 @@ test("approves a scanned invoice for the grand total shown on the original", asy
   await signIn(page);
   await openUploadPage(page);
   await page.getByLabel("Choose invoice files").setInputFiles(fixture("invoice-scan.pdf"));
-  await page.getByRole("button", { name: "Upload invoice" }).click();
+  await page.getByRole("button", { name: "Upload document" }).click();
   await expect(page.getByLabel("Grand total", { exact: true })).toHaveValue("125.40", { timeout: 12_000 });
   await page.getByRole("button", { name: "View grand total evidence" }).click();
   await expect(page.getByText("Page 1 evidence")).toBeVisible();
@@ -398,8 +427,8 @@ test("accepts the full 10 MiB file size through the frontend", async ({ page }) 
   const buffer = Buffer.concat([original.subarray(0, trailer), padding, original.subarray(trailer)]);
   expect(buffer.length).toBe(limit);
   await page.getByLabel("Choose invoice files").setInputFiles({ name: "at-limit.pdf", mimeType: "application/pdf", buffer });
-  await page.getByRole("button", { name: "Upload invoice" }).click();
-  await expect(page).toHaveURL(/\/documents\/[0-9a-f-]+$/);
+  await page.getByRole("button", { name: "Upload document" }).click();
+  await expect(page).toHaveURL(/\/w\/[^/]+\/documents\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: "at-limit.pdf" })).toBeVisible();
 });
 
@@ -424,11 +453,11 @@ test("creates a workspace and verifies a custom PDF record from source evidence"
   await content.evaluate(element => { element.style.minHeight = "170vh"; });
   await page.evaluate(() => window.scrollTo(0, 500));
   await expect.poll(async () => {
-    const bounds = await sidebar.boundingBox();
-    return !!bounds && bounds.y >= 0 && bounds.y + bounds.height < 740;
+    const bounds = await page.getByRole("complementary", { name: "Workspace" }).boundingBox();
+    return !!bounds && bounds.y >= 0 && bounds.y <= 1;
   }).toBe(true);
   await content.evaluate(element => { element.style.removeProperty("min-height"); });
-  await sidebar.getByRole("link", { name: "Workspaces", exact: true }).click();
+  await page.getByRole("complementary", { name: "Workspace" }).getByRole("link", { name: "Workspaces", exact: true }).click();
   const create = page.getByRole("button", { name: "Create workspace", exact: true });
   await create.click();
   const setup = page.getByRole("dialog", { name: "Create a workspace" });
@@ -449,7 +478,8 @@ test("creates a workspace and verifies a custom PDF record from source evidence"
   await page.getByRole("button", { name: "Publish type" }).click();
   await expect(page.getByText("Reference document · v1")).toBeVisible();
 
-  await page.getByRole("link", { name: "Upload", exact: true }).click();
+  await page.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name: "Inbox", exact: true }).click();
+  await page.getByRole("link", { name: "Upload documents" }).click();
   await page.getByLabel("Choose invoice files").setInputFiles(pdf);
   await page.getByRole("button", { name: "Upload document", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Verify extracted fields" })).toBeVisible({ timeout: 20000 });
@@ -489,9 +519,11 @@ test("creates a workspace and verifies a custom PDF record from source evidence"
     await join.getByLabel("Invitation code").fill(token);
     await join.getByRole("button", { name: "Join workspace", exact: true }).click();
     await expect(invited).toHaveURL(workspaceUrl);
-    await expect(invited.getByRole("link", { name: "Upload", exact: true })).toBeVisible();
-    await expect(invited.getByRole("link", { name: "Records", exact: true })).toHaveCount(0);
-    await invited.getByRole("link", { name: "Workspaces", exact: true }).click();
+    const invitedNav = invited.getByRole("navigation", { name: "Workspace", exact: true });
+    await expect(invitedNav.getByRole("link", { name: "Inbox", exact: true })).toBeVisible();
+    await expect(invitedNav.getByRole("link", { name: "Upload", exact: true })).toHaveCount(0);
+    await expect(invitedNav.getByRole("link", { name: "Records", exact: true })).toHaveCount(0);
+    await invited.getByRole("complementary", { name: "Workspace" }).getByRole("link", { name: "Workspaces", exact: true }).click();
     await expect(invited.getByRole("button", { name: "Create workspace", exact: true })).toHaveCount(0);
   } finally {
     await guest.close();

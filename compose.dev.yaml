@@ -9,8 +9,16 @@ services:
           target: /app/app
           initial_sync: true
         - action: sync
-          path: ./frontend/once-ui.config.ts
-          target: /app/once-ui.config.ts
+          path: ./frontend/components
+          target: /app/components
+          initial_sync: true
+        - action: sync
+          path: ./frontend/features
+          target: /app/features
+          initial_sync: true
+        - action: sync
+          path: ./frontend/lib
+          target: /app/lib
           initial_sync: true
 
   api:

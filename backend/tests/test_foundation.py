@@ -1,3 +1,5 @@
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -23,6 +25,22 @@ def test_health_reports_database_failure_without_connection_details(monkeypatch)
     assert response.json() == {"status": "unavailable"}
     assert response.headers["cache-control"] == "no-store"
     engine.dispose.assert_called_once()
+
+
+def test_api_import_does_not_load_parsers():
+    script = """
+import sys
+import invoice_app.api  # noqa: F401
+blocked = [name for name in ("pdfplumber", "docx", "invoice_app.extraction.ocr") if name in sys.modules]
+raise SystemExit(0 if not blocked else f"loaded {blocked}")
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_atomic_write_cleans_up_when_replace_fails(tmp_path, monkeypatch):

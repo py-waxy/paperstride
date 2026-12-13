@@ -1,1 +1,3 @@
-export { default } from "../../../../../../(workspace)/data/invoices/[id]/page";
+"use client";
+
+export { InvoiceDetailPage as default } from "@/features/invoices/invoice-detail";

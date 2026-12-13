@@ -7,8 +7,13 @@ import pdfplumber
 import pikepdf
 import pytest
 
-from invoice_app.extraction import MAX_DOCX_BYTES, MAX_PAGES, extract_invoice, suggest
-from invoice_app.ocr import RejectedDocument
+from invoice_app.extraction.invoice import (
+    MAX_DOCX_BYTES,
+    MAX_PAGES,
+    extract_invoice,
+    suggest,
+)
+from invoice_app.extraction.ocr import RejectedDocument
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CASES = json.loads((FIXTURES / "invoice-formats.expected.json").read_text())
@@ -167,7 +172,7 @@ end
             assert "EX\x000042" in pdf.pages[0].extract_text()
     if recover_separator:
         monkeypatch.setattr(
-            "invoice_app.extraction.pdfium_page_text",
+            "invoice_app.extraction.invoice.pdfium_page_text",
             lambda *_: "Invoice number EX-0042\nInvoice number OTHER-0042",
         )
     suggestions = extract_invoice(path)
@@ -199,7 +204,7 @@ def test_ocr_timeout_removes_interrupted_scratch(tmp_path, monkeypatch):
     scratch = tmp_path / "ocr" / path.stem
     scratch.mkdir(parents=True)
     (scratch / "abandoned.pdf").write_bytes(b"synthetic temporary file")
-    monkeypatch.setattr("invoice_app.ocr.OCR_TIMEOUT_SECONDS", 0)
+    monkeypatch.setattr("invoice_app.extraction.ocr.OCR_TIMEOUT_SECONDS", 0)
 
     with pytest.raises(RejectedDocument, match="time limit"):
         extract_invoice(path)

@@ -4,7 +4,7 @@ Paperstride turns PDFs and Word documents into verified records. An organization
 
 The Accounting workspace keeps invoice-specific rules, duplicate review, and the approved invoice and vendor directory. Other workspaces use their own versioned document types.
 
-![Paperstride sign-in, with a preview of extracted invoice fields beside the original document.](docs/sign-in.png)
+![Paperstride sign-in. The preview uses an invoice as one example of extracted fields beside the original document.](docs/sign-in.png)
 
 The development stack is a lightweight Next.js frontend, a FastAPI backend, PostgreSQL, and a durable Python worker. Start Docker Desktop, open this folder in VS Code, and run **Docker: Start Dev** from **Tasks: Run Task**. From a terminal, run the same command from this directory.
 
@@ -19,7 +19,7 @@ Open [the local app](http://127.0.0.1:3000). Saving app source reloads the affec
 | Document | What it covers |
 | --- | --- |
 | [Roadmap](docs/roadmap.md) | Current milestone, launch decisions, and later extraction improvements |
-| [Product](docs/product.md) | Users, supported files, invoice fields, review and search, and first-release acceptance scenarios |
+| [Product](docs/product.md) | Users, private workspaces, supported files, review and search, Accounting invoice fields, and first-release acceptance scenarios |
 | [Architecture](docs/architecture.md) | Frontend, API, and worker boundaries, processing stages, and library choices |
 | [Data governance](docs/data-governance.md) | Access, audit history, retention, and decisions required before real invoices enter the system |
 | [Learning and evaluation](docs/learning-and-evaluation.md) | How corrections become examples, how candidates are evaluated, and how approved changes are released and rolled back |
@@ -28,6 +28,6 @@ Open [the local app](http://127.0.0.1:3000). Saving app source reloads the affec
 
 ## Project status
 
-The local stack creates a **Development** organization with an **Accounting** workspace. Sign in, then open [Workspaces](http://127.0.0.1:3000/workspaces) to create or join a workspace. Follow the [local workspace setup](CONTRIBUTING.md#work-with-document-workspaces) to provision accounts, create a document type, upload a file, and verify it.
+The local stack creates a **Development** organization and seeds one workspace named **Accounting**, using the invoice template. Sign in, then open [Workspaces](http://127.0.0.1:3000/workspaces) to create or join a workspace. You choose the workspace name. The starting templates are Accounting, General Guidelines, Brand Documents, and Blank. Follow the [local workspace setup](CONTRIBUTING.md#work-with-document-workspaces) to provision accounts, create a document type, upload a file, and verify it.
 
 Development runs in Docker Compose on your machine. Custom fields use local label matching by default. The optional Ollama profile also runs locally. The [local milestone](docs/roadmap.md#m3-local-document-workspaces) defines when this workflow is ready for a future customer pilot.

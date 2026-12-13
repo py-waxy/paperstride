@@ -1,8 +1,8 @@
 from urllib.error import URLError
 
-from invoice_app import custom_extraction
-from invoice_app.custom_extraction import Candidate, SourceLine, extract_custom
-from invoice_app.document_types import FieldDefinition
+from invoice_app.extraction import custom as custom_extraction
+from invoice_app.extraction.custom import Candidate, SourceLine, extract_custom
+from invoice_app.review.document_types import FieldDefinition
 
 
 def test_model_candidates_require_exact_typed_evidence(tmp_path, monkeypatch):
