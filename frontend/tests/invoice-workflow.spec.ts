@@ -275,9 +275,9 @@ test("approves a digital invoice with zero typing and dismisses a cross-format d
   await menu.press("Enter");
   await drawer.getByRole("link", { name: "Inbox", exact: true }).press("Enter");
   await expect(drawer).toBeHidden();
+  await expect(page.getByRole("main")).toBeFocused();
   await page.getByRole("link", { name: /^Ready for review/ }).press("Enter");
   await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
-  await expect(page.getByRole("main")).toBeFocused();
   await menu.press("Enter");
   await expect(drawer.getByRole("link", { name: "Inbox", exact: true })).toHaveAttribute("aria-current", "page");
 });

@@ -41,12 +41,6 @@ export function WorkspaceShell({ children, navigation, workspace, organization }
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
 
-  useEffect(() => {
-    if (!focusContent.current) return;
-    focusContent.current = false;
-    main.current?.focus();
-  }, [pathname]);
-
   function followDestination(event: MouseEvent) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
@@ -131,10 +125,16 @@ export function WorkspaceShell({ children, navigation, workspace, organization }
       <Sheet open={drawerOpen} onOpenChange={open => {
         if (open) return;
         setDrawerPath(null);
-        if (focusContent.current) return;
-        menu.current?.focus();
       }}>
-        <SheetContent side="left" className="workspace-dialog w-[min(20rem,90vw)]">
+        <SheetContent
+          side="left"
+          className="workspace-dialog w-[min(20rem,90vw)]"
+          finalFocus={() => {
+            if (!focusContent.current) return menu.current;
+            focusContent.current = false;
+            return main.current;
+          }}
+        >
           <SheetHeader>
             <SheetTitle>Workspace menu</SheetTitle>
           </SheetHeader>
