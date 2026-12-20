@@ -102,7 +102,10 @@ export function WorkspaceShell({ children, navigation, workspace, organization }
                   variant="outline"
                   aria-haspopup="dialog"
                   aria-expanded={drawerOpen}
-                  onClick={() => setDrawerPath(pathname)}
+                  onClick={() => {
+                    focusContent.current = false;
+                    setDrawerPath(pathname);
+                  }}
                 >
                   <Menu className="size-4" aria-hidden="true" />
                   Menu
@@ -130,7 +133,8 @@ export function WorkspaceShell({ children, navigation, workspace, organization }
         }}
         onOpenChangeComplete={open => {
           if (open || !focusContent.current) return;
-          focusContent.current = false;
+          // Keep the destination flag set until the next open. Base UI can restore
+          // focus after this callback, and a cleared flag would send it back to Menu.
           main.current?.focus();
         }}
       >

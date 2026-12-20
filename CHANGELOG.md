@@ -21,7 +21,7 @@
 ### Fixed
 
 - Restored the charcoal sign-in background and exposed the duplicate warning as a heading during review.
-- Choosing the current destination from the workspace menu moves focus to the page content.
+- Choosing a destination from the workspace menu keeps focus on the page content after the menu closes.
 
 ### Changed
 

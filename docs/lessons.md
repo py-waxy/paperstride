@@ -10,6 +10,13 @@ Record consequential or recurring issues after verifying their cause. Link each 
 - **Safeguard and link to the change**
 - **Verification and follow-up owner**
 
+## 2026-12-20 · Keep workspace menu focus on the page after close
+
+- The narrow browser check opened the workspace menu and chose Inbox with the keyboard. The drawer closed, but `main` never stayed focused, so CI failed on `toBeFocused`.
+- Choosing a destination focused the page, then Base UI restored focus after the close animation. Clearing the destination flag in the close-complete callback let that later restore send focus back to Menu. Returning `main` from `finalFocus` also missed, because `main` has `tabIndex={-1}` and Base UI then focused the first tabbable control inside the page.
+- Keep the destination flag set until the menu opens again, skip Base UI focus restore after a destination choice, and focus `main` when the close animation finishes. Escape still returns focus to Menu. [Workspace shell](../frontend/features/workspace/shell.tsx) · [Browser checks](../frontend/tests/invoice-workflow.spec.ts)
+- The Chrome suite passed against a fresh synthetic stack, including the keyboard Inbox choice at 320 px. Follow-up owner: none.
+
 ## 2026-12-06 · Verify shared theme components in the production build
 
 - Paperstride’s first branded build failed while prerendering sign-in. The pinned Once UI `Logo` calls the toast hook with any props. The app now supplies its required provider inside the existing layout adapter. [Root layout](../frontend/app/layout.tsx)
